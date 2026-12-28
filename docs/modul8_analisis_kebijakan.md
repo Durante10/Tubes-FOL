@@ -10,14 +10,79 @@
 
 ## Tugas A: Validitas Kebijakan Pemberantasan Hoax (Rantai Inferensi 3 Langkah)
 
-> **[BAGIAN SEPTIAN — 087]**  
-> *Silakan lengkapi bagian ini dari `kb/kasus_hoax.pl`.*
+**Argumen:** Akun1 yang menyebarkan hoax pasti akan sulit diberantas.
 
-- **Formulasi FOL (Premis 1, 2, 3):** *(diisi Septian)*
-- **Implementasi Prolog (`kb/kasus_hoax.pl` / PySwip):** *(diisi Septian)*
-- **Hasil Query `?- sulit_diberantas(akun1).`:** *(diisi Septian)*
-- **Analisis Rantai Penalaran & Aturan Inferensi:** *(diisi Septian)*
-- **Lesson Learnt Tugas A:** *(diisi Septian)*
+#### Formulasi FOL
+
+| Premis | Pernyataan | Notasi FOL |
+| :--- | :--- | :--- |
+| Premis 1 | Setiap akun yang anonim akan sulit dilacak | ∀ x (Anonim(x) → SulitDilacak(x)) |
+| Premis 2 | Setiap akun yang menyebarkan hoax terbukti anonim | ∀ x (MenyebarkanHoax(x) → Anonim(x)) |
+| Premis 3 | Setiap akun yang sulit dilacak akan sulit diberantas | ∀ x (SulitDilacak(x) → SulitDiberantas(x)) |
+| Fakta spesifik | Akun1 menyebarkan hoax | MenyebarkanHoax(akun1) |
+| Kesimpulan | Akun1 sulit diberantas | SulitDiberantas(akun1) |
+
+Fakta `menyebarkan_hoax(akun1)` diambil dari frasa "Akun1 yang menyebarkan hoax" pada kesimpulan argumen.
+
+#### Implementasi Prolog (`kb/kasus_hoax.pl`)
+
+```prolog
+% Modul 8 Tugas A - Validitas Kebijakan Pemberantasan Hoax Pemilu
+
+% Premis 1: setiap akun yang anonim akan sulit dilacak
+sulit_dilacak(X) :- anonim(X).
+
+% Premis 2: setiap akun yang menyebarkan hoax terbukti anonim
+anonim(X) :- menyebarkan_hoax(X).
+
+% Premis 3: setiap akun yang sulit dilacak akan sulit diberantas
+sulit_diberantas(X) :- sulit_dilacak(X).
+
+% Fakta spesifik
+akun(akun1).
+menyebarkan_hoax(akun1).
+```
+
+#### Program PySwip (`kasus_hoax.py`)
+
+```python
+from pathlib import Path
+from pyswip import Prolog
+
+prolog = Prolog()
+prolog.consult((Path(__file__).parent / "kasus_hoax.pl").as_posix())
+
+for q in ["menyebarkan_hoax(akun1)", "anonim(akun1)", "sulit_dilacak(akun1)",
+          "sulit_diberantas(akun1)", "sulit_diberantas(akun2)"]:
+    print(f"?- {q}.  ->  {bool(list(prolog.query(q)))}")
+```
+
+#### Hasil Inferensi
+
+```text
+?- menyebarkan_hoax(akun1).  ->  True
+?- anonim(akun1).  ->  True
+?- sulit_dilacak(akun1).  ->  True
+?- sulit_diberantas(akun1).  ->  True
+?- sulit_diberantas(akun2).  ->  False
+```
+
+
+#### Analisis Rantai Penalaran
+
+| Langkah | Diketahui | Aturan Inferensi | Diperoleh |
+| :-: | :--- | :--- | :--- |
+| 1 | Premis 2 dan MenyebarkanHoax(akun1) | Instansiasi Universal, Modus Ponens | Anonim(akun1) |
+| 2 | Premis 1 dan hasil langkah 1 | Instansiasi Universal, Modus Ponens | SulitDilacak(akun1) |
+| 3 | Premis 3 dan hasil langkah 2 | Instansiasi Universal, Modus Ponens | SulitDiberantas(akun1) |
+
+Secara *Hypothetical Syllogism*, Premis 2, 1, dan 3 dapat dirangkai menjadi ∀ x (MenyebarkanHoax(x) → SulitDiberantas(x)).
+
+Prolog bekerja secara *backward chaining*: `sulit_diberantas(akun1)` → `sulit_dilacak(akun1)` → `anonim(akun1)` → `menyebarkan_hoax(akun1)`, yang cocok dengan fakta. Substitusinya `{X / akun1}`. Jadi kesimpulan argumen ini **valid**. Valid berarti kesimpulan mengikuti premis, sedangkan kebenaran premisnya di dunia nyata (misalnya apakah semua penyebar hoax pasti anonim) masih perlu dibuktikan dengan data.
+
+#### Lesson Learnt Tugas A
+
+Argumen kebijakan dapat dipecah menjadi rule dan fakta sehingga setiap langkah penalarannya bisa diperiksa. Urutan penulisan premis tidak menentukan urutan inferensi: Premis 2 justru dipakai pertama. `akun2` menghasilkan `False` karena tidak ada faktanya (*closed world assumption*), bukan karena terbukti tidak menyebarkan hoax.
 
 ---
 
@@ -130,8 +195,27 @@ prioritas_pengalihan(X, Y) :-
 
 ### Tahap 2: Formulasi FOL & Struktur Argumen (Rantai Inferensi 3 Langkah)
 
-> **[BAGIAN SEPTIAN — 087]**  
-> *Silakan lengkapi narasi Formulasi FOL untuk 5 Rules di atas ($\forall, \to, \land$) dan tabel Struktur Argumen `P1 → P2 → P3 → P4` dengan fakta spesifik `garis_8`.*
+#### Formulasi FOL 5 Rules
+
+| Rule | Formulasi FOL |
+| :--- | :--- |
+| 1. Akses terputus | ∀ x ((PerbaikanDrainase(x) ∧ KondisiJalan(x, impassable)) → AksesTerputus(x)) |
+| 2. Hambatan kritis | ∀ x ((AksesTerputus(x) ∧ RuasUtama(x)) → HambatanKritis(x)) |
+| 3. Butuh pengalihan | ∀ x ((HambatanKritis(x) ∧ LaluLintas(x, impassable)) → ButuhPengalihanRute(x)) |
+| 4. Alternatif layak | ∀ y ((LaluLintas(y, fast) ∧ JenisJalan(y, besar) ∧ KondisiJalan(y, baik)) → RuteAlternatifLayak(y)) |
+| 5. Prioritas pengalihan | ∀ x ∀ y ((ButuhPengalihanRute(x) ∧ MemilikiAlternatif(x, y) ∧ RuteAlternatifLayak(y)) → PrioritasPengalihan(x, y)) |
+
+#### Struktur Argumen (`P1 → P2 → P3 → P4`)
+
+Keterangan: P1 = PerbaikanDrainase, P2 = AksesTerputus, P3 = HambatanKritis, P4 = ButuhPengalihanRute, k = `garis_8`.
+
+| Premis | Notasi Formal | Deskripsi |
+| :--- | :--- | :--- |
+| Premis 1 (Rule) | (P1(x) ∧ KondisiJalan(x, impassable)) → P2(x) | Ruas dengan proyek drainase yang tidak bisa dilewati berarti aksesnya terputus |
+| Premis 2 (Rule) | (P2(x) ∧ RuasUtama(x)) → P3(x) | Akses terputus pada ruas utama menjadi hambatan kritis |
+| Premis 3 (Rule) | (P3(x) ∧ LaluLintas(x, impassable)) → P4(x) | Hambatan kritis dengan lalu lintas impassable membutuhkan pengalihan |
+| Fakta Spesifik | P1(k), KondisiJalan(k, impassable), RuasUtama(k), LaluLintas(k, impassable) | Fakta tentang `garis_8` |
+| Kesimpulan Logis | P4(k) | `garis_8` membutuhkan pengalihan rute |
 
 ---
 
@@ -141,15 +225,58 @@ Berikut ringkasan hasil pengujian 5 query inferensi + 1 query kustom yang sudah 
 
 | No | Nama Inferensi | Query Prolog | Hasil Uji | Jenis Inferensi & Rantai Penalaran |
 | :-: | :--- | :--- | :--- | :--- |
-| 1 | Akses Jalan Terputus | `akses_terputus(X)` | `VALID. Hasil: X = garis_8` | *(lengkapi analisis — Septian)* |
-| 2 | Hambatan Kritis Jalur Utama | `hambatan_kritis(X)` | `VALID. Hasil: X = garis_8` | *(lengkapi analisis — Septian)* |
-| 3 | Kebutuhan Pengalihan Rute | `butuh_pengalihan_rute(X)` | `VALID. Hasil: X = garis_8` | *(lengkapi analisis — Septian)* |
-| 4 | Prioritas Kebijakan Pengalihan | `prioritas_pengalihan(X, Y)` | `VALID. Hasil: X = garis_8, Y = garis_7` | *(lengkapi analisis — Septian)* |
-| 5 | Uji Fakta Negatif | `perbaikan_drainase(garis_22)` | `TIDAK VALID / TIDAK DITEMUKAN (False)` | *(lengkapi analisis — Septian)* |
-| Kustom | Validasi Spesifik `garis_8` | `butuh_pengalihan_rute(garis_8)` | `VALID. Proposisi terbukti benar (True)` | *(opsional — Septian)* |
+| 1 | Akses Jalan Terputus | `akses_terputus(X)` | `VALID. Hasil: X = garis_8` | Modus Ponens (dengan konjungsi) |
+| 2 | Hambatan Kritis Jalur Utama | `hambatan_kritis(X)` | `VALID. Hasil: X = garis_8` | Hypothetical Syllogism 2 langkah |
+| 3 | Kebutuhan Pengalihan Rute | `butuh_pengalihan_rute(X)` | `VALID. Hasil: X = garis_8` | Hypothetical Syllogism 3 langkah |
+| 4 | Prioritas Kebijakan Pengalihan | `prioritas_pengalihan(X, Y)` | `VALID. Hasil: X = garis_8, Y = garis_7` | Gabungan: rantai 3 langkah dan konjungsi |
+| 5 | Uji Fakta Negatif | `perbaikan_drainase(garis_22)` | `TIDAK VALID / TIDAK DITEMUKAN (False)` | Pencocokan fakta gagal (*closed world assumption*) |
+| Kustom | Validasi Spesifik `garis_8` | `butuh_pengalihan_rute(garis_8)` | `VALID. Proposisi terbukti benar (True)` | Hypothetical Syllogism 3 langkah (*ground query*) |
 
-> **[BAGIAN SEPTIAN — 087]**  
-> *Silakan jabarkan langkah rantai penalaran detail (dari fakta hingga kesimpulan) untuk setiap dari 5 inferensi di atas.*
+#### Rincian Rantai Penalaran
+
+**Inferensi 1: `akses_terputus(X)`**
+FOL: ∀ x ((PerbaikanDrainase(x) ∧ KondisiJalan(x, impassable)) → AksesTerputus(x))
+
+1. Goal cocok dengan *head* Rule 1.
+2. Subgoal `perbaikan_drainase(X)` cocok dengan fakta, substitusi `{X / garis_8}`.
+3. Subgoal `kondisi_jalan(garis_8, impassable)` cocok dengan fakta.
+4. Kesimpulan: `akses_terputus(garis_8)`.
+
+**Inferensi 2: `hambatan_kritis(X)`**
+FOL: ∀ x ((AksesTerputus(x) ∧ RuasUtama(x)) → HambatanKritis(x))
+
+1. Goal cocok dengan Rule 2, subgoal pertamanya `akses_terputus(X)`.
+2. Rule 1 membuktikan `akses_terputus(garis_8)`.
+3. `ruas_utama(garis_8)` cocok dengan fakta.
+4. Kesimpulan: `hambatan_kritis(garis_8)`.
+
+**Inferensi 3: `butuh_pengalihan_rute(X)`**
+FOL: ∀ x ((HambatanKritis(x) ∧ LaluLintas(x, impassable)) → ButuhPengalihanRute(x))
+
+1. Goal cocok dengan Rule 3, yang memanggil `hambatan_kritis(X)`.
+2. Rule 2 memanggil `akses_terputus(X)`, lalu Rule 1 membuktikannya untuk `garis_8`.
+3. `ruas_utama(garis_8)` benar, sehingga `hambatan_kritis(garis_8)` terbukti.
+4. `lalu_lintas(garis_8, impassable)` benar.
+5. Kesimpulan: `butuh_pengalihan_rute(garis_8)`.
+
+**Inferensi 4: `prioritas_pengalihan(X, Y)`**
+FOL: ∀ x ∀ y ((ButuhPengalihanRute(x) ∧ MemilikiAlternatif(x, y) ∧ RuteAlternatifLayak(y)) → PrioritasPengalihan(x, y))
+
+1. `butuh_pengalihan_rute(X)` terbukti untuk `garis_8` (Inferensi 3).
+2. `memiliki_alternatif(garis_8, Y)` menghasilkan `{Y / garis_7}`.
+3. Rule 4 terpenuhi: `garis_7` berlalu lintas `fast`, berjenis `besar`, dan berkondisi `baik`.
+4. Kesimpulan: `prioritas_pengalihan(garis_8, garis_7)`.
+
+`garis_18` memiliki alternatif `garis_22`, tetapi tidak masuk hasil karena `garis_18` tidak memiliki proyek drainase. `garis_22` juga tidak lolos Rule 4 karena kondisinya `sedang`.
+
+**Inferensi 5: `perbaikan_drainase(garis_22)`**
+FOL: PerbaikanDrainase(garis22)
+
+1. Prolog mencari fakta atau *head* rule yang cocok.
+2. Satu-satunya fakta adalah `perbaikan_drainase(garis_8)`; konstanta `garis_8` dan `garis_22` tidak dapat diunifikasi.
+3. Kesimpulan: `False`, artinya tidak dapat dibuktikan dari KB (*closed world assumption*).
+
+**Catatan model:** `garis_7` hanya ruas terakhir dari jalur pengalihan. Menurut graf YAML, dari ujung `garis_8` (node 2) menuju node 4 masih harus melalui `garis_2` dan `garis_3`.
 
 ---
 
@@ -195,7 +322,7 @@ Melalui praktikum Modul 8 Tugas B, kami memahami bagaimana membangun *Knowledge 
    - Prolog melakukan proses **Unifikasi** dan **Resolusi (*backward chaining*)**: pertama, goal `pusat_distribusi(X)` diunifikasi dengan *head* dari rule `pusat_distribusi(X) :- punya_gudang(X)`. Selanjutnya Prolog menelusuri *body* rule sebagai subgoal baru, yaitu `punya_gudang(X)`. Subgoal tersebut kemudian diunifikasi dengan fakta `punya_gudang(bandung).` di *Knowledge Base* sehingga menghasilkan substitusi (MGU) `{X / bandung}` dan mengembalikan hasil `X = bandung`.
 
 4. **Mengapa Algoritma Resolusi lebih efisien dibandingkan Tabel Kebenaran untuk FOL:**
-   - Dalam FOL, domain objek bisa sangat besar atau bahkan tak hingga (*infinite*), sehingga Tabel Kebenaran tidak mungkin mengevaluasi semua kombinasi interpretasi secara menyeluruh. Sebaliknya, Algoritma Resolusi menggunakan metode pembuktian lewat sangkalan (*proof by refutation*): formula diubah menjadi *Clausal Form*, ditambahkan negasi dari goal, lalu hanya klausa-klausa yang relevan yang digabungkan menggunakan unifikasi (MGU) hingga ditemukan kontradiksi (klausa kosong $\square$), sehingga jauh lebih terarah dan efisien.
+   - Dalam FOL, domain objek bisa sangat besar atau bahkan tak hingga (*infinite*), sehingga Tabel Kebenaran tidak mungkin mengevaluasi semua kombinasi interpretasi secara menyeluruh. Sebaliknya, Algoritma Resolusi menggunakan metode pembuktian lewat sangkalan (*proof by refutation*): formula diubah menjadi *Clausal Form*, ditambahkan negasi dari goal, lalu hanya klausa-klausa yang relevan yang digabungkan menggunakan unifikasi (MGU) hingga ditemukan kontradiksi (klausa kosong □), sehingga jauh lebih terarah dan efisien.
 
 5. **Apa yang terjadi pada rule `prioritas(X) :- gudang(X), wajib_salur(X).` jika Prolog gagal menemukan fakta `gudang(X)`:**
    - Operator koma (`,`) pada Prolog menyatakan konjungsi (*AND*) yang dievaluasi dari kiri ke kanan. Jika subgoal pertama `gudang(X)` gagal ditemukan, evaluasi rule langsung gagal (*short-circuit*) tanpa perlu memeriksa subgoal kedua `wajib_salur(X)` untuk nilai `X` tersebut. Prolog akan melakukan *backtracking* mencari alternatif lain, dan jika tidak ada, query mengembalikan `False`.
